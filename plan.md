@@ -1,66 +1,96 @@
-Following up on the offline discussion, I've had a go at pinning down requirements for the PoseMark predictions format. Below is a concrete proposal. I'd love to hear your opinions, especially on the open questions at the end.
+# Plan: PoseMark clip predictions format
 
-## Main idea
+Tracking issue: #93. This PR (#98) builds on #91, which is merged as is.
 
-I suggest that **predictions use the same format as labels, with a few added fields**:
+## Decisions
 
-- **Labels** (`framelabels`, `cliplabels`, `startlabels`) stay as they are, plus **optional** identity fields (see item 1 below).
-- **Predictions** have exactly the same structure (`images`, `categories`, `annotations`), plus per-keypoint scores, an optional instance score, and information about the inference run that produced them.
+### Overall approach
 
-For now I'd only define **clip predictions** (`clippredictions.json`, the counterpart of `cliplabels.json`). If we need frame-level predictions later (e.g. for pose estimators evaluated on `Test` frames), the same scheme extends easily to a `framepredictions.json`.
+- Predictions use the **same format as labels** (`images`, `categories`, `annotations`), plus a few added fields.
+- For now we only define **clip predictions** (`clippredictions.json`, the counterpart of `cliplabels.json`). Frame-level predictions (`framepredictions.json`) can be added later in the same way, e.g. for pose estimators evaluated on `Test` frames.
+- Benefits: one reader handles both, predictions can be matched to ground truth on `(image_id, track_id)`, and predictions turn into labels by dropping the score fields (useful for proofreading).
 
-Advantages of this approach:
-- One reader could handle both.
-- Will be easy to match predictions to ground truth labels during evaluation, since they share the same structure and IDs.
-- Predictions can be turned into labels by dropping the score fields (useful during proofreading).
+### Identity (labels and predictions)
 
-## 1. Identity in labels (optional)
+- Optional top-level `tracks` array: `[{"id": 1, "name": "mouse0", "category_id": 1}]`.
+- Optional `track_id` on each annotation, pointing to an entry in `tracks`.
+- Rule: `track_id` is optional as long as every image has at most one annotation, and required once any image has more than one. Existing label files stay valid.
+- Not needed for single-animal data; keeps the door open for multi-animal support.
+- For point trackers, the `track_id` in the start labels gives each tracked instance its identity in the predictions.
+- Also the way to fix #97 (individuals currently written as categories go into `tracks`). That fix is a separate PR.
 
-The labels format currently has nowhere to store individual identity (plain COCO doesn't either). For single-animal data we don't need it, since there's at most one annotation per image. But I think we should define it now as an optional field, so the door stays open for multi-animal support later:
+### What predictions add
 
-- a top-level `tracks` array: `[{"id": 1, "name": "mouse0", "category_id": 1}]`
-- a `track_id` field on each annotation, pointing to an entry in `tracks`
+- **`keypoints`** stays `[x, y, v, ...]`. `v` is the tool's own visibility decision: `2` predicted visible, `1` predicted occluded, `0` no prediction. We don't apply thresholds ourselves.
+- **`keypoint_scores`** (optional): one entry per keypoint, in the same order as `keypoints`. Each entry is a number or `null` (e.g. for keypoints with `v = 0`). Ideally the tool's raw score, not rescaled; the only promise is "higher means more confident".
+- **`score`** (optional): instance score, only if the tool outputs one. Evaluation code can compute a fallback (e.g. the mean of `keypoint_scores`).
+- **`info`** (required in predictions, unconstrained in labels):
+  - required: `run_id`, `tool`, `poseinterface_version`, `date_created` (ISO 8601)
+  - optional: `tool_version`, `model`, `device`, `parameters` (object), `source_labels` (e.g. the `startlabels.json` used as queries)
+  - The list can change as we go.
 
-Proposed rule: `track_id` is optional as long as every image has at most one annotation, and required once any image has more than one. Existing label files remain valid.
+Example annotation:
 
-`track_id` is what PoseTrack uses in its ground truth, and also what MMPose and the tracker code in #91 already use. For point trackers, the `track_id` in the start labels is what gives each tracked instance its identity in the predictions.
+```json
+{"id": 1, "image_id": 0, "category_id": 1, "track_id": 1,
+ "keypoints": [922.9, 537.1, 2, 901.1, 555.1, 1],
+ "keypoint_scores": [0.97, 0.41]}
+```
 
-This would also fix #97: the individuals that `predictions_to_posemark` currently (wrongly) writes as categories would go into `tracks` instead.
+The standard COCO fields `bbox`, `area`, `iscrowd` and `num_keypoints` are allowed but not required, in both labels and predictions. Our writers keep writing them (derived from the keypoints) for compatibility with COCO tooling, e.g. pycocotools' OKS evaluation uses the ground truth's `area`.
 
-## 2. What predictions add
+### File naming and location
 
-- **`keypoint_scores`**: a list with one score per keypoint, in the same order as `keypoints`. It ideally holds the tool's raw score (not rescaled) and the only promise is "higher means more confident". It's **optional**, because some tools only output yes/no visibility.
-- **`keypoints` stays `[x, y, v, ...]`**, with `v` being the tool's own visibility decision: `2` predicted visible, `1` predicted occluded, `0` no prediction. We don't apply any threshold ourselves.
-- **`score`** (instance score): **optional**, only filled if the tool outputs one. Evaluation code can compute a fallback, if needed (e.g. the mean of `keypoint_scores`).
-- **`info`** (a standard optional COCO field): which tool and version, model/checkpoint, `poseinterface` version, creation date, and input files (e.g. the `startlabels.json` used as queries).
+- A `Predictions` folder at the same level as `Train` and `Test`, with the usual structure below it:
+  `Predictions/<ProjectName>/sub-<subjectID>_ses-<sessionID>/Clips/`.
+  This relies on each session belonging to exactly one split, as the spec already requires.
+- One file per clip per run:
+  `sub-<subjectID>_ses-<sessionID>_cam-<camID>_start-<frameID>_dur-<nFrames>_run-<runID>_clippredictions.json`.
+- `<runID>` is **required** and **alphanumeric**, like other values. It is supplied by the caller (e.g. a required `--run-id` CLI argument), so all clips from one run share it.
+- `run-<runID>` in the filename must match `info.run_id`. All other run details live in `info`.
+- To avoid typos in the long `clippredictions` suffix, code never spells it out: a single `CLIP_PREDICTIONS_SUFFIX` constant is used by the writer, the validator and anything that searches for these files, and the validator rejects any other suffix.
 
+### Pixel coordinate convention
 
-### Why not the COCO results format?
+- (0, 0) is the **centre** of the top-left pixel. This applies to **all** PoseMark files, labels and predictions.
+- If a tool uses another convention, poseinterface converts before writing. For point trackers this goes both ways: queries from the start labels are converted into the tool's convention, and outputs back into PoseMark's.
+- For now we assume all supported tools (DLC, LP, SLEAP, CoTracker, TAPNext) already use pixel centres. To be confirmed later.
 
-In the results format, the third value of each keypoint holds the confidence `c` instead of visibility `v`. We'd have to give up one of the two, and some tools output both. Putting four values per keypoint (`[x, y, v, c]`) would break all COCO readers. A separate `keypoint_scores` list keeps both pieces of info and breaks nothing.
+### Validators
 
-To check what's out there, I looked at how MMPose stores predictions:
+- JSON Schema + `attrs` classes, following movement's file validator pattern (`_json_validator(schema, custom_checks, data_attr)`, schemas as Python dicts).
+- Copy the small `_json_validator` pattern instead of importing movement's private helpers. Later, consider proposing that movement make them public.
+- Declare `attrs` and `jsonschema` as direct dependencies (both already come in through movement). Bump to `movement>=0.18` only if we end up reusing something from it.
+- **Labels validator** (`ValidClipLabels`): covers `cliplabels` and `startlabels`.
+- **Predictions validator** (`ValidClipPredictions`): extends the labels one.
+  - JSON Schema: `allOf: [labels schema, predictions additions]`. So the labels schema must not set `additionalProperties: false`.
+  - Python checks: runs the labels checks, then its own.
+- Python checks (beyond what JSON Schema can express):
+  - Both: every `image_id` refers to an image; every `track_id` refers to an entry in `tracks`; `track_id` is present when any image has more than one annotation; image IDs are `0…n-1`; `file_name` frame numbers match `start` and `dur` from the filename.
+  - Predictions only: `keypoint_scores` has one entry per keypoint; `run-<runID>` in the filename matches `info.run_id`.
 
-- **In memory**, it keeps visibility and confidence apart: `keypoints`, `keypoint_scores` and (from its visibility head) `keypoints_visible`.
-- **Its COCO results dump** writes `[x, y, keypoint_score]` and drops visibility. Its instance `score` is computed by the evaluation code according to a config setting (bbox score, mean keypoint score, or a combination), not output by the model.
-- **Its PoseTrack18 dump** writes a full `images` / `categories` / `annotations` dict, with `[x, y, score]` keypoints, a separate per-keypoint `scores` list, an instance `score`, and `track_id`. This is the closest precedent to what I'm proposing.
+## Work items for this PR
 
-I'd pick `keypoint_scores` over PoseTrack's `scores`, because `scores` vs `score` is easy to mix up.
+1. **Spec** (`docs/source/posemark.md`):
+   - pixel coordinate convention (all files)
+   - optional `tracks` / `track_id` in the label format
+   - `Predictions` folder in the folder structure and the example
+   - `run` key in the key table, `clippredictions` suffix
+   - new section for clip predictions (`clippredictions.json`)
+2. **Validators**: JSON schemas and `ValidClipLabels` / `ValidClipPredictions`, with tests.
+3. **Writer** (`poseinterface/trackers.py`, from #91):
+   - rename `write_cliplabels` to `write_clippredictions` and write only the new format (drop the COCO results-list option and the `_cliplabels` output)
+   - required `run_id`; fill `info`. Trackers need a `name` (and ideally a version) attribute for this.
+   - optional per-keypoint scores
+   - `track()` contract: inputs and outputs use PoseMark's pixel convention
+   - validate the output with `ValidClipPredictions`
+   - add `--run-id` to the shared tracker CLI arguments
 
-## 3. File naming
+## Deferred
 
-- Suffix: `_clippredictions.json`, mirroring `_cliplabels.json`.
-- So that runs from different tools can sit side by side, I'd put predictions in a separate tree that copies the corpus layout (similar to BIDS derivatives): `Predictions/<runName>/Test/<Project>/sub-…_ses-…/Clips/…_clippredictions.json`. The alternative is a `tool-<name>` key in each filename.
-
-## Implications for #91
-
-- `write_cliplabels` would write only the format above, so I'd rename it to `write_clippredictions`. That means dropping the COCO results-list option and the default `"annotations"` output, which currently writes `_cliplabels` files that look exactly like ground truth. `load_cliplabels` can keep its name, since it would read both labels and predictions.
-- At the moment neither tracker can fill `keypoint_scores`. CoTracker3's `torch.hub` wrapper thresholds visibility (`> 0.9`) and throws away the confidence, and TAPNext++ returns a boolean. Getting raw scores would mean calling the underlying model directly. Not needed for a first version, since the field is optional.
-
-## Open questions
-
-1. Is the overall approach (predictions = labels + extra fields, with optional identity in labels) OK with everyone?
-2. Separate `Predictions/<run>/` tree, or a `tool-<name>` key in each filename?
-3. Should a frame with no annotation for a track ("not detected") count as different from an annotation whose keypoints all have `v = 0`?
-4. Some tools output both a visibility probability and a confidence (e.g. CoTracker). Is `v` plus `keypoint_scores` enough, or do we also want an optional `keypoint_visibility_scores`?
-5. Pixel coordinate convention: is (0, 0) the centre or the corner of the top-left pixel? Tools may differ, and a half-pixel offset would skew comparisons between them.
+- `framepredictions.json` and a `framelabels` validator.
+- How to treat an annotation whose keypoints all have `v = 0` (not seen in practice yet).
+- Visibility probabilities (e.g. a `keypoint_visibility_scores` field).
+- Raw scores from CoTracker3 (its `torch.hub` wrapper thresholds visibility at `> 0.9` and drops confidence) and TAPNext++ (returns booleans). Getting them means calling the underlying models directly.
+- Checking each tool's pixel convention (DLC, LP, CoTracker, TAPNext).
+- Fixing #97.
