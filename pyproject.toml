@@ -79,6 +79,14 @@ build-backend = "setuptools.build_meta"
 [tool.uv]
 # Re-build whenever a .py changes, so uvx local installs are always editable
 cache-keys = [{ file = "pyproject.toml" }, { file = "**/*.py" }]
+conflicts = [
+  # list of mutually exclusive tool extras
+  [
+    {extra = 'cotracker3'},
+    {extra = 'tapnet'},
+
+  ],
+]
 
 [tool.uv.sources]
 tapnet = { git = "https://github.com/google-deepmind/tapnet.git", rev = "ceedd60bb9f6c9f7c74796e4445aff6c6ddf7c9b" }

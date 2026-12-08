@@ -60,6 +60,20 @@ Both always write PoseMark predictions.
 > See [this github comment](https://github.com/neuroinformatics-unit/poseinterface/issues/93#issuecomment-6920459550).
 
 
+For every added extra, we must add an item to the list of mutually exclusive extras in the `pyproject.toml`:
+```
+[tool.uv]
+conflicts = [
+  # list of mutually exclusive tool extras
+  [
+    {extra = 'cotracker3'},
+    {extra = 'tapnet'},
+    ...
+  ],
+]
+```
+The list should contain the full set of tool extras.
+
 ## Two interfaces: CLI and GUI
 
 The CLI does all the work. The GUI is a light layer on top of it.
