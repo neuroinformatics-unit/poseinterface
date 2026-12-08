@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:30.280** total execution time for 3 files **from auto_examples**:
+**00:38.944** total execution time for 3 files **from auto_examples**:
 
 .. container::
 
@@ -33,11 +33,11 @@ Computation times
      - Time
      - Mem (MB)
    * - :ref:`sphx_glr_auto_examples_convert_sleap_to_posemark.py` (``convert_sleap_to_posemark.py``)
-     - 00:15.208
+     - 00:19.827
      - 0.0
    * - :ref:`sphx_glr_auto_examples_convert_dlc_to_posemark.py` (``convert_dlc_to_posemark.py``)
-     - 00:10.541
+     - 00:13.458
      - 0.0
    * - :ref:`sphx_glr_auto_examples_convert_lp_to_posemark.py` (``convert_lp_to_posemark.py``)
-     - 00:04.531
+     - 00:05.659
      - 0.0

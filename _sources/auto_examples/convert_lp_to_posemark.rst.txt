@@ -129,7 +129,7 @@ containing videos of mouse paw movements analysed using
 
     2 directories, 1 files
 
-    PoseMark dataset will be saved to: /tmp/posemark-pun4m8q6
+    PoseMark dataset will be saved to: /tmp/posemark-rzxdrx7x
 
 
 
@@ -436,7 +436,7 @@ The resulting *PoseMark* dataset:
 
  .. code-block:: none
 
-    posemark-pun4m8q6/
+    posemark-rzxdrx7x/
     ├── Test/
     │   └── IBL-paw/
     │       └── sub-KS023_ses-a92c4b1d46bd457ea1f4414265f0e2d4/
@@ -578,7 +578,7 @@ corresponding labels:
 
  .. code-block:: none
 
-    posemark-pun4m8q6/
+    posemark-rzxdrx7x/
     ├── Test/
     │   └── IBL-paw/
     │       └── sub-KS023_ses-a92c4b1d46bd457ea1f4414265f0e2d4/
@@ -717,7 +717,7 @@ end.
 
  .. code-block:: none
 
-    Removed temporary PoseMark directory: /tmp/posemark-pun4m8q6
+    Removed temporary PoseMark directory: /tmp/posemark-rzxdrx7x
 
 
 
@@ -725,7 +725,7 @@ end.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 4.531 seconds)
+   **Total running time of the script:** (0 minutes 5.659 seconds)
 
 
 .. _sphx_glr_download_auto_examples_convert_lp_to_posemark.py:

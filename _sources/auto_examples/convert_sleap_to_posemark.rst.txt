@@ -129,7 +129,7 @@ Elevated Plus Maze (EPM), analysed using
 
     2 directories, 1 files
 
-    PoseMark dataset will be saved to: /tmp/posemark-p0fsp_k2
+    PoseMark dataset will be saved to: /tmp/posemark-m16g3wje
 
 
 
@@ -392,7 +392,7 @@ The resulting *PoseMark* dataset:
 
  .. code-block:: none
 
-    posemark-p0fsp_k2/
+    posemark-m16g3wje/
     ├── Test/
     │   └── SWC-plusmaze/
     │       └── sub-M708154_ses-20200317/
@@ -534,7 +534,7 @@ corresponding labels:
 
  .. code-block:: none
 
-    posemark-p0fsp_k2/
+    posemark-m16g3wje/
     ├── Test/
     │   └── SWC-plusmaze/
     │       └── sub-M708154_ses-20200317/
@@ -671,7 +671,7 @@ Since this example writes to a temporary directory, we remove it at the end.
 
  .. code-block:: none
 
-    Removed temporary PoseMark directory: /tmp/posemark-p0fsp_k2
+    Removed temporary PoseMark directory: /tmp/posemark-m16g3wje
 
 
 
@@ -679,7 +679,7 @@ Since this example writes to a temporary directory, we remove it at the end.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 15.208 seconds)
+   **Total running time of the script:** (0 minutes 19.827 seconds)
 
 
 .. _sphx_glr_download_auto_examples_convert_sleap_to_posemark.py:
