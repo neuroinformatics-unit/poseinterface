@@ -5,6 +5,8 @@ environment. This module must not import tool-specific dependencies
 (e.g. ``torch``).
 """
 
+import argparse
+import inspect
 import json
 import re
 from abc import ABC, abstractmethod
@@ -26,6 +28,13 @@ class PointTracker(ABC):
     frames can use :meth:`load_video`; trackers that read video files
     themselves can pass ``video_path`` straight to the tool.
     """
+
+    def __init__(self, model_name: str, device: str) -> None:
+        """Load ``model_name`` onto ``device``.
+
+        Subclasses override this; :meth:`main` calls it with the parsed
+        ``--model-name`` and ``--device``.
+        """
 
     @abstractmethod
     def track(
@@ -224,3 +233,68 @@ class PointTracker(ABC):
         with open(output_path, "w") as f:
             json.dump(content, f)
         return output_path
+
+    @classmethod
+    def main(cls, argv: list[str] | None = None) -> None:
+        """Run the tracker from the command line.
+
+        ``argv=None`` defaults to ``sys.argv[1:]``.
+        """
+        # Extract the tool's __init__ defaults to show in --help
+        params = inspect.signature(cls).parameters
+        args = parse_args(
+            argv,
+            model_name=params["model_name"].default,
+            device=params["device"].default,
+        )
+        tracker = cls(args.model_name, args.device)
+        output_path = tracker.run(
+            args.video,
+            args.startlabels,
+            args.output_dir,
+            format=args.format,
+        )
+        print(f"Wrote {output_path}")
+
+
+def parse_args(
+    args: list[str] | None, model_name: str, device: str
+) -> argparse.Namespace:
+    """Parse command-line arguments (``None`` reads ``sys.argv[1:]``)."""
+    # Add default values to arg help text
+    parser = argparse.ArgumentParser(
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter
+    )
+    parser.add_argument(
+        "--video",
+        type=Path,
+        required=True,
+        default=argparse.SUPPRESS,  # hide "(default: None)" on python<3.14
+        help="Path to the clip video.",
+    )
+    parser.add_argument(
+        "--startlabels",
+        type=Path,
+        required=True,
+        default=argparse.SUPPRESS,  # hide "(default: None)" on python<3.14
+        help="Path to the clip's startlabels json.",
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=Path("predictions"),
+        help="Directory to write the output json.",
+    )
+    parser.add_argument(
+        "--format",
+        choices=["annotations", "predictions"],
+        default="annotations",
+        help="COCO annotations (PoseMark clip labels) or COCO predictions.",
+    )
+    parser.add_argument(
+        "--model-name", default=model_name, help="Model name to load."
+    )
+    parser.add_argument(
+        "--device", default=device, help="Device to run the model on."
+    )
+    return parser.parse_args(args)

@@ -24,6 +24,10 @@ N_FRAMES, N_KEYPOINTS = 5, 8
 class StaticTracker(PointTracker):
     """Return the query positions on every frame, all visible."""
 
+    def __init__(
+        self, model_name: str = "static", device: str = "cpu"
+    ) -> None: ...
+
     def track(self, video_path, startlabels_path):
         n_frames = len(self.load_video(video_path))
         queries = self.load_queries(startlabels_path)
@@ -130,8 +134,36 @@ def test_write_cliplabels_invalid_format(tmp_path, startlabels_path):
 
 
 def test_run_writes_valid_cliplabels(tmp_path, video_path, startlabels_path):
+    """Test that ``run`` writes the tracked clip labels."""
     out = StaticTracker().run(video_path, startlabels_path, tmp_path)
     tracked = load_cliplabels(out)
     start = load_cliplabels(startlabels_path)
     assert tracked.shape == (N_FRAMES, 1, N_KEYPOINTS, 2)
     np.testing.assert_allclose(tracked, np.broadcast_to(start, tracked.shape))
+
+
+def test_main_writes_cliplabels(tmp_path, video_path, startlabels_path):
+    """Test that ``main`` parses argv and writes the tracked clip labels."""
+    out_dir = tmp_path / "out"
+    StaticTracker.main(
+        [
+            "--video",
+            str(video_path),
+            "--startlabels",
+            str(startlabels_path),
+            "--output-dir",
+            str(out_dir),
+        ]
+    )
+    assert list(out_dir.iterdir()) == [
+        out_dir / f"{CLIP_STEM}_cliplabels.json"
+    ]
+
+
+def test_main_help_shows_init_defaults(capsys):
+    """Test that ``--help`` shows the tracker's ``__init__`` defaults."""
+    with pytest.raises(SystemExit):
+        StaticTracker.main(["--help"])
+    help_text = capsys.readouterr().out
+    assert "(default: static)" in help_text
+    assert "(default: cpu)" in help_text

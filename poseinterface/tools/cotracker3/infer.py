@@ -1,5 +1,3 @@
-import argparse
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -75,42 +73,7 @@ class CoTracker3(PointTracker):
         )
 
 
-def parse_args(args: list[str]) -> argparse.Namespace:
-    parser = argparse.ArgumentParser()
-
-    # shared across trackers
-    parser.add_argument("--video", type=Path, required=True)
-    parser.add_argument("--startlabels", type=Path, required=True)
-    parser.add_argument(
-        "--output-dir",
-        type=Path,
-        default=Path.cwd(),
-        help="Directory to write the output json. Default: current directory.",
-    )
-    parser.add_argument(
-        "--format",
-        choices=["annotations", "predictions"],
-        default="annotations",
-        help="COCO annotations (PoseMark clip labels) or COCO predictions.",
-    )
-
-    # tool-specific
-    parser.add_argument("--model-name", default="cotracker3_offline")
-    parser.add_argument("--device", default="cpu")
-
-    return parser.parse_args(args)
-
-
-def main(args: argparse.Namespace) -> None:
-    tracker = CoTracker3(args.model_name, args.device)
-    output_path = tracker.run(
-        args.video,
-        args.startlabels,
-        args.output_dir,
-        format=args.format,
-    )
-    print(f"Wrote {output_path}")
-
+main = CoTracker3.main
 
 if __name__ == "__main__":
-    main(parse_args(sys.argv[1:]))
+    main()
