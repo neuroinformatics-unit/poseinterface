@@ -2,13 +2,16 @@ import subprocess
 import sys
 import types
 
+import pytest
+
 from poseinterface import cli
 from poseinterface.tools import TOOLS, Tool
 
 
-def test_smoke():
-    """Smoke test to check entry point."""
-    result = subprocess.run(["extract-clips", "--help"])
+@pytest.mark.parametrize("entry_point", ["poseinterface", "extract-clips"])
+def test_smoke(entry_point):
+    """Smoke test to check entry points."""
+    result = subprocess.run([entry_point, "--help"])
     assert result.returncode == 0
 
 
