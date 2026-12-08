@@ -1,5 +1,4 @@
 import argparse
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -103,7 +102,8 @@ class TAPNet(PointTracker):
         return tracks, visibility
 
 
-def parse_args(args: list[str]) -> argparse.Namespace:
+def parse_args(args: list[str] | None = None) -> argparse.Namespace:
+    """Parse command-line arguments (``None`` reads ``sys.argv[1:]``)."""
     parser = argparse.ArgumentParser()
 
     # shared across trackers
@@ -129,7 +129,8 @@ def parse_args(args: list[str]) -> argparse.Namespace:
     return parser.parse_args(args)
 
 
-def main(args: argparse.Namespace) -> None:
+def main(argv: list[str] | None = None) -> None:
+    args = parse_args(argv)
     tracker = TAPNet(args.model_name, args.device)
     output_path = tracker.run(
         args.video,
@@ -141,4 +142,4 @@ def main(args: argparse.Namespace) -> None:
 
 
 if __name__ == "__main__":
-    main(parse_args(sys.argv[1:]))
+    main()

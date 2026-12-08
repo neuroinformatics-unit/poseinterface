@@ -60,8 +60,8 @@ def infer(args: argparse.Namespace, tool_argv: list[str]) -> None:
             f'    pip install "poseinterface[{extra}]"'
         )
 
-    tool_module.main(tool_module.parse_args(tool_argv))
+    tool_module.main(tool_argv)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    main()
