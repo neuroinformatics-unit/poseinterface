@@ -282,7 +282,7 @@ def parse_args(
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=Path.cwd(),
+        default=Path("predictions"),
         help="Directory to write the output json.",
     )
     parser.add_argument(
