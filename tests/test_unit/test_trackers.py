@@ -134,11 +134,30 @@ def test_write_cliplabels_invalid_format(tmp_path, startlabels_path):
 
 
 def test_run_writes_valid_cliplabels(tmp_path, video_path, startlabels_path):
+    """Test that ``run`` writes the tracked clip labels."""
     out = StaticTracker().run(video_path, startlabels_path, tmp_path)
     tracked = load_cliplabels(out)
     start = load_cliplabels(startlabels_path)
     assert tracked.shape == (N_FRAMES, 1, N_KEYPOINTS, 2)
     np.testing.assert_allclose(tracked, np.broadcast_to(start, tracked.shape))
+
+
+def test_main_writes_cliplabels(tmp_path, video_path, startlabels_path):
+    """Test that ``main`` parses argv and writes the tracked clip labels."""
+    out_dir = tmp_path / "out"
+    StaticTracker.main(
+        [
+            "--video",
+            str(video_path),
+            "--startlabels",
+            str(startlabels_path),
+            "--output-dir",
+            str(out_dir),
+        ]
+    )
+    assert list(out_dir.iterdir()) == [
+        out_dir / f"{CLIP_STEM}_cliplabels.json"
+    ]
 
 
 def test_main_help_shows_init_defaults(capsys):
