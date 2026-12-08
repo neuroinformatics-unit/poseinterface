@@ -261,14 +261,29 @@ def parse_args(
     args: list[str] | None, model_name: str, device: str
 ) -> argparse.Namespace:
     """Parse command-line arguments (``None`` reads ``sys.argv[1:]``)."""
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--video", type=Path, required=True)
-    parser.add_argument("--startlabels", type=Path, required=True)
+    # Add default values to arg help text
+    parser = argparse.ArgumentParser(
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter
+    )
+    parser.add_argument(
+        "--video",
+        type=Path,
+        required=True,
+        default=argparse.SUPPRESS,  # hide "(default: None)" on python<3.14
+        help="Path to the clip video.",
+    )
+    parser.add_argument(
+        "--startlabels",
+        type=Path,
+        required=True,
+        default=argparse.SUPPRESS,  # hide "(default: None)" on python<3.14
+        help="Path to the clip's startlabels json.",
+    )
     parser.add_argument(
         "--output-dir",
         type=Path,
         default=Path.cwd(),
-        help="Directory to write the output json. Default: current directory.",
+        help="Directory to write the output json.",
     )
     parser.add_argument(
         "--format",
@@ -276,6 +291,10 @@ def parse_args(
         default="annotations",
         help="COCO annotations (PoseMark clip labels) or COCO predictions.",
     )
-    parser.add_argument("--model-name", default=model_name)
-    parser.add_argument("--device", default=device)
+    parser.add_argument(
+        "--model-name", default=model_name, help="Model name to load."
+    )
+    parser.add_argument(
+        "--device", default=device, help="Device to run the model on."
+    )
     return parser.parse_args(args)

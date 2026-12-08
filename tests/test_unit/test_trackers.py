@@ -139,3 +139,12 @@ def test_run_writes_valid_cliplabels(tmp_path, video_path, startlabels_path):
     start = load_cliplabels(startlabels_path)
     assert tracked.shape == (N_FRAMES, 1, N_KEYPOINTS, 2)
     np.testing.assert_allclose(tracked, np.broadcast_to(start, tracked.shape))
+
+
+def test_main_help_shows_init_defaults(capsys):
+    """Test that ``--help`` shows the tracker's ``__init__`` defaults."""
+    with pytest.raises(SystemExit):
+        StaticTracker.main(["--help"])
+    help_text = capsys.readouterr().out
+    assert "(default: static)" in help_text
+    assert "(default: cpu)" in help_text
