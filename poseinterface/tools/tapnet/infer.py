@@ -1,4 +1,3 @@
-import argparse
 from pathlib import Path
 
 import numpy as np
@@ -10,8 +9,10 @@ from poseinterface.trackers import PointTracker
 
 
 class TAPNet(PointTracker):
+    default_model = "tapnextpp_256"
+
     def __init__(
-        self, model_name: str = "tapnextpp_256", device: str = "cpu"
+        self, model_name: str = default_model, device: str = "cpu"
     ) -> None:
         """Load model and place in device.
 
@@ -102,44 +103,7 @@ class TAPNet(PointTracker):
         return tracks, visibility
 
 
-def parse_args(args: list[str] | None = None) -> argparse.Namespace:
-    """Parse command-line arguments (``None`` reads ``sys.argv[1:]``)."""
-    parser = argparse.ArgumentParser()
-
-    # shared across trackers
-    parser.add_argument("--video", type=Path, required=True)
-    parser.add_argument("--startlabels", type=Path, required=True)
-    parser.add_argument(
-        "--output-dir",
-        type=Path,
-        default=Path.cwd(),
-        help="Directory to write the output json. Default: current directory.",
-    )
-    parser.add_argument(
-        "--format",
-        choices=["annotations", "predictions"],
-        default="annotations",
-        help="COCO annotations (PoseMark clip labels) or COCO predictions.",
-    )
-
-    # tool-specific
-    parser.add_argument("--model-name", default="tapnextpp_256")
-    parser.add_argument("--device", default="cpu")
-
-    return parser.parse_args(args)
-
-
-def main(argv: list[str] | None = None) -> None:
-    args = parse_args(argv)
-    tracker = TAPNet(args.model_name, args.device)
-    output_path = tracker.run(
-        args.video,
-        args.startlabels,
-        args.output_dir,
-        format=args.format,
-    )
-    print(f"Wrote {output_path}")
-
+main = TAPNet.main
 
 if __name__ == "__main__":
     main()
