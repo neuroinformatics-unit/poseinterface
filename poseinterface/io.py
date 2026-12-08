@@ -579,7 +579,7 @@ def predictions_to_posemark(
     `movement supported formats`_.
 
     .. _movement supported formats:
-       https://movement.neuroinformatics.dev/dev/user_guide/input_output.html#supported-third-party-formats
+       https://movement.neuroinformatics.dev/dev/user_guide/input_output.html#target-supported-formats
 
 
     """
