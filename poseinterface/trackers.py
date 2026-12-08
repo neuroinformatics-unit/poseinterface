@@ -6,6 +6,7 @@ environment. This module must not import tool-specific dependencies
 """
 
 import argparse
+import inspect
 import json
 import re
 from abc import ABC, abstractmethod
@@ -28,12 +29,8 @@ class PointTracker(ABC):
     themselves can pass ``video_path`` straight to the tool.
     """
 
-    default_model: str  # set by each subclass; default for ``--model-name``
-
-    def __init__(
-        self, model_name: str | None = None, device: str = "cpu"
-    ) -> None:
-        """Load ``model_name`` (default: ``default_model``) onto ``device``.
+    def __init__(self, model_name: str, device: str) -> None:
+        """Load ``model_name`` onto ``device``.
 
         Subclasses override this; :meth:`main` calls it with the parsed
         ``--model-name`` and ``--device``.
@@ -241,9 +238,15 @@ class PointTracker(ABC):
     def main(cls, argv: list[str] | None = None) -> None:
         """Run the tracker from the command line.
 
-        ``argv`` defaults to ``sys.argv[1:]``.
+        ``argv=None`` defaults to ``sys.argv[1:]``.
         """
-        args = parse_args(argv, cls.default_model)
+        # Extract the tool's __init__ defaults to show in --help
+        params = inspect.signature(cls).parameters
+        args = parse_args(
+            argv,
+            model_name=params["model_name"].default,
+            device=params["device"].default,
+        )
         tracker = cls(args.model_name, args.device)
         output_path = tracker.run(
             args.video,
@@ -255,7 +258,7 @@ class PointTracker(ABC):
 
 
 def parse_args(
-    args: list[str] | None, default_model: str
+    args: list[str] | None, model_name: str, device: str
 ) -> argparse.Namespace:
     """Parse command-line arguments (``None`` reads ``sys.argv[1:]``)."""
     parser = argparse.ArgumentParser()
@@ -273,6 +276,6 @@ def parse_args(
         default="annotations",
         help="COCO annotations (PoseMark clip labels) or COCO predictions.",
     )
-    parser.add_argument("--model-name", default=default_model)
-    parser.add_argument("--device", default="cpu")
+    parser.add_argument("--model-name", default=model_name)
+    parser.add_argument("--device", default=device)
     return parser.parse_args(args)

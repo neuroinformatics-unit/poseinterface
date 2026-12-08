@@ -24,6 +24,10 @@ N_FRAMES, N_KEYPOINTS = 5, 8
 class StaticTracker(PointTracker):
     """Return the query positions on every frame, all visible."""
 
+    def __init__(
+        self, model_name: str = "static", device: str = "cpu"
+    ) -> None: ...
+
     def track(self, video_path, startlabels_path):
         n_frames = len(self.load_video(video_path))
         queries = self.load_queries(startlabels_path)

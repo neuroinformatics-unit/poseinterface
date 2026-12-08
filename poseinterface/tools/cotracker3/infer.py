@@ -7,10 +7,8 @@ from poseinterface.trackers import PointTracker
 
 
 class CoTracker3(PointTracker):
-    default_model = "cotracker3_offline"
-
     def __init__(
-        self, model_name: str = default_model, device: str = "cpu"
+        self, model_name: str = "cotracker3_offline", device: str = "cpu"
     ) -> None:
         """Load model and place in device.
 

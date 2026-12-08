@@ -9,10 +9,8 @@ from poseinterface.trackers import PointTracker
 
 
 class TAPNet(PointTracker):
-    default_model = "tapnextpp_256"
-
     def __init__(
-        self, model_name: str = default_model, device: str = "cpu"
+        self, model_name: str = "tapnextpp_256", device: str = "cpu"
     ) -> None:
         """Load model and place in device.
 
