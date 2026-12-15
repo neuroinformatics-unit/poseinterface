@@ -30,6 +30,13 @@ classifiers = [
     "License :: OSI Approved :: BSD License",
 ]
 
+[project.optional-dependencies]
+app = [
+  "marimo",
+  "matplotlib",
+  "opencv-python-headless",
+]
+
 [project.urls]
 "Homepage" = "https://poseinterface.neuroinformatics.dev"
 "Bug Tracker" = "https://github.com/neuroinformatics-unit/poseinterface/issues"
