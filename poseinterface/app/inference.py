@@ -246,7 +246,9 @@ def load_predictions(csv):
     """Read a DLC/LP predictions CSV (3-row header: scorer / bodyparts / coords)."""
     df = pd.read_csv(csv, header=[0, 1, 2], index_col=0).droplevel(0, axis=1)
     bodyparts = list(dict.fromkeys(df.columns.get_level_values(0)))
-    df[(bodyparts[0], "likelihood")]  # fails early if columns are not x / y / likelihood
+    df[
+        (bodyparts[0], "likelihood")
+    ]  # fails early if columns are not x / y / likelihood
     return df, bodyparts
 
 
@@ -309,12 +311,17 @@ def inference(method, model_path, out_dir, run, video_path):
     # Check every input on click: list all problems, or go ahead.
     _tool = TOOL_KEY[method.value]
     _problems = validate_inputs(
-        _tool, video_path.value.strip(), model_path.value.strip(), out_dir.value.strip()
+        _tool,
+        video_path.value.strip(),
+        model_path.value.strip(),
+        out_dir.value.strip(),
     )
     mo.stop(
         bool(_problems),
         mo.callout(
-            mo.md("**Please fix:**\n\n" + "\n".join(f"- {p}" for p in _problems)),
+            mo.md(
+                "**Please fix:**\n\n" + "\n".join(f"- {p}" for p in _problems)
+            ),
             kind="danger",
         ),
     )
@@ -323,7 +330,9 @@ def inference(method, model_path, out_dir, run, video_path):
     _out_root = Path(out_dir.value.strip()).expanduser()
     _out = _out_root / _tool
 
-    pred_csv = find_predictions(_out, video)  # reuse predictions from an earlier run
+    pred_csv = find_predictions(
+        _out, video
+    )  # reuse predictions from an earlier run
     if pred_csv is None:
         _err = None
         with mo.status.spinner(
