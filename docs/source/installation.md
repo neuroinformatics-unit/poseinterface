@@ -4,7 +4,7 @@
 ## Create a virtual environment
 
 We recommend installing `poseinterface` in a virtual environment.
-The instructions below use [uv](https://docs.astral.sh/uv/), but feel free to use any virtual-environment tool you are familiar with, including [conda](https://docs.conda.io/).
+The instructions below use [uv](https://docs.astral.sh/uv/), but feel free to use any virtual-environment tool you are familiar with, including [conda](https://docs.conda.io/en/latest/).
 
 In your working directory, create and activate a new environment:
 

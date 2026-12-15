@@ -20,8 +20,8 @@ The following capabilities are guiding the project's direction:
   consistent, machine-readable schema, regardless of which tool produced them.
 - **Interoperate with leading keypoint tracking tools.**
   We aim to bring datasets from pose estimation packages like
-  [Lightning Pose](https://lightning-pose.readthedocs.io/),
-  [DeepLabCut](https://www.mackenziemathislab.org/deeplabcut),
+  [Lightning Pose](https://lightning-pose.readthedocs.io/en/latest/),
+  [DeepLabCut](https://mlabofai.org/deeplabcut),
   [SLEAP](https://sleap.ai/),
   and others into the standardised schema without loss of label fidelity or the
   need for re-annotation.

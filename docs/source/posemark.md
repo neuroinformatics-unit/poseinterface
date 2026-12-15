@@ -4,7 +4,7 @@
 This page describes the folder structure and file naming specification for the *PoseMark* benchmark corpus.
 
 :::{note}
-We mark requirements with italicised *keywords* that should be interpreted as described by the [Network Working Group](https://www.ietf.org/rfc/rfc2119.txt). In decreasing order of requirement, these are: *must*, *should*, and *may*.
+We mark requirements with italicised *keywords* that should be interpreted as described by the [Network Working Group](https://www.rfc-editor.org/rfc/rfc2119.txt). In decreasing order of requirement, these are: *must*, *should*, and *may*.
 :::
 
 ## Overview

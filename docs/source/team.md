@@ -5,7 +5,7 @@
 - [Neuroinformatics Unit (NIU)](https://neuroinformatics.dev)
   at the [Sainsbury Wellcome Centre (SWC)](https://www.sainsburywellcome.org/)
 - [International Brain Laboratory (IBL)](https://www.internationalbrainlab.com/)
-- [Allen Institute for Neural Dynamics (AIND)](https://alleninstitute.org/division/neural-dynamics/)
+- [Allen Institute for Neural Dynamics (AIND)](https://alleninstitute.org/neural-dynamics)
 
 People involved:
 

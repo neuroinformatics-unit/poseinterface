@@ -51,7 +51,7 @@ from poseinterface.utils import tree
 # produced by Loukia Katsouri from John O'Keefe's lab.
 # It contains single-animal top-down videos of mice exploring an
 # Elevated Plus Maze (EPM), analysed using
-# `DeepLabCut (DLC) <https://www.mackenziemathislab.org/deeplabcut>`_.
+# `DeepLabCut (DLC) <https://mlabofai.org/deeplabcut>`_.
 #
 # .. note::
 #
