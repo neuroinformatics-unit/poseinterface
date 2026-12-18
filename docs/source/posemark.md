@@ -1,7 +1,7 @@
 (target-posemark)=
 # The PoseMark format
 
-This page describes the folder structure and file naming specification for the *PoseMark* benchmark corpus.
+This page describes where to access the *PoseMark* benchmark corpus and specifies its folder structure and file naming conventions.
 
 :::{note}
 We mark requirements with italicised *keywords* that should be interpreted as described by the [Network Working Group](https://www.rfc-editor.org/rfc/rfc2119.txt). In decreasing order of requirement, these are: *must*, *should*, and *may*.
@@ -16,6 +16,46 @@ We mark requirements with italicised *keywords* that should be interpreted as de
 - Frames and clips are accompanied by [label files](#label-format) in COCO keypoints format.
 
 The current scope is limited to **single-animal pose estimation** from a **single camera view**. Support for multi-camera setups is planned for a future version.
+
+(target-posemark-access)=
+## Accessing the dataset
+
+A pilot version of the published *PoseMark* benchmark corpus is publicly hosted on AWS S3 at:
+
+```text
+s3://aind-benchmark-data/PoseMark/
+```
+
+No AWS account or credentials are required to read or download from this bucket.
+
+### Download locally with AWS CLI
+
+To sync the corpus to a local `./PoseMark` directory using the [AWS CLI](https://docs.aws.amazon.com/cli/):
+
+```bash
+aws s3 sync --no-sign-request s3://aind-benchmark-data/PoseMark/ ./PoseMark
+```
+
+If you do not have the AWS CLI installed, you can run the same command via [`uv`](https://docs.astral.sh/uv/):
+
+```bash
+uvx --from awscli aws s3 sync --no-sign-request s3://aind-benchmark-data/PoseMark/ ./PoseMark
+```
+
+### Mount as a filesystem (`s3fs-fuse`)
+
+On Linux and macOS, you can mount the bucket locally using [`s3fs-fuse`](https://github.com/s3fs-fuse/s3fs-fuse) and browse `PoseMark/` like a normal directory without downloading all files upfront.
+
+### Browse and open files in Python (`s3fs`)
+
+To navigate and read files directly from Python with a filesystem-like interface, use the [`s3fs`](https://s3fs.readthedocs.io/en/latest/) package in anonymous mode:
+
+```python
+import s3fs
+
+fs = s3fs.S3FileSystem(anon=True)
+fs.ls("aind-benchmark-data/PoseMark")
+```
 
 (target-posemark-folder-structure)=
 ## Folder structure
