@@ -160,6 +160,57 @@ def test_annotations_to_posemark(
     }
 
 
+@patch("poseinterface.io.coco.convert_labels")
+@patch("poseinterface.io.sio.load_file")
+@pytest.mark.parametrize(
+    "kwargs, expected_name",
+    [
+        ({}, "mouse"),
+        ({"category_name": "rat"}, "rat"),
+    ],
+    ids=["default", "custom"],
+)
+def test_annotations_to_posemark_category_name(
+    mock_load_file,
+    mock_convert_labels,
+    kwargs,
+    expected_name,
+    tmp_path,
+    sub_ses_cam_ids,
+):
+    """Test that the category name is set to the species name."""
+    mock_labels = mock_load_file.return_value
+    mock_labels.labeled_frames = [Mock(frame_idx=3)]
+    mock_labels.videos = [Mock(filename="dummy.mp4")]
+    mock_convert_labels.return_value = {
+        "images": [
+            {
+                "id": 0,
+                "file_name": "sub-testSub123_ses-testSes123_cam-testCam123"
+                "_frame-3.png",
+            }
+        ],
+        "annotations": [{"id": 1, "image_id": 0}],
+        "categories": [
+            {"id": 1, "name": "skeleton", "keypoints": ["Nose", "Tail"]}
+        ],
+    }
+
+    result = annotations_to_posemark(
+        tmp_path / "input.csv",
+        tmp_path,
+        **sub_ses_cam_ids,
+        **kwargs,
+    )
+
+    with open(result) as f:
+        saved_data = json.load(f)
+
+    assert saved_data["categories"] == [
+        {"id": 1, "name": expected_name, "keypoints": ["Nose", "Tail"]}
+    ]
+
+
 # Decorators are applied bottom-up, so the bottom-most @patch corresponds
 # to the first mock argument and the top-most to the second.
 # The order here is therefore deliberately:
