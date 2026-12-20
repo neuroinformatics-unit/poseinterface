@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from pytest_lazy_fixtures import lf
 
@@ -45,3 +47,8 @@ def test_annotations_to_posemark(
 
     assert result == output_json_path
     assert output_json_path.exists()
+
+    with open(output_json_path) as f:
+        categories = json.load(f)["categories"]
+    assert len(categories) > 0
+    assert all(category["name"] == "mouse" for category in categories)

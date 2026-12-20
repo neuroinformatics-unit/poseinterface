@@ -58,6 +58,7 @@ def annotations_to_posemark(
     ses_id: str,
     cam_id: str,
     format: PoseMarkFormat = "frame",
+    category_name: str = "mouse",
 ) -> Path:
     """Export annotations file from a single video to *PoseMark* format.
 
@@ -77,6 +78,11 @@ def annotations_to_posemark(
     format
         Whether to generate :ref:`frame labels<target-framelabels>` or
         :ref:`clip labels<target-cliplabels>`. Default is "frame".
+    category_name
+        Name written to the ``name`` field of each COCO category, which in
+        *PoseMark* should be the common English name of the species.
+        It overrides the name generated during the conversion.
+        Default is "mouse".
 
     Returns
     -------
@@ -141,6 +147,9 @@ def annotations_to_posemark(
     )
     # Generate COCO dict
     coco_data = coco.convert_labels(labels, image_filenames=image_filenames)
+    # Name each category after the species, as the PoseMark spec requires
+    for category in coco_data.get("categories", []):
+        category["name"] = category_name
     # Update image IDs in coco_data
     coco_data = _update_image_ids(coco_data, format=format)
 
