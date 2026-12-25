@@ -1,6 +1,21 @@
 API
 ===
 
+clips
+-----
+
+.. currentmodule:: poseinterface.clips
+
+.. autosummary::
+    :toctree: api_generated
+    :template: function.rst
+
+    extract_clips
+    extract_clips_uniform
+    extract_single_clip
+    extract_startlabels
+    extract_startlabels_s3
+
 io
 --
 
@@ -16,23 +31,6 @@ io
     split_lp_collected_data
     video_to_posemark
 
-
-clips
------
-
-.. currentmodule:: poseinterface.clips
-
-.. autosummary::
-    :toctree: api_generated
-    :template: function.rst
-
-    extract_single_clip
-    extract_clips
-    extract_clips_uniform
-    extract_startlabels
-    extract_startlabels_s3
-
-
 s3
 --
 
@@ -42,10 +40,9 @@ s3
     :toctree: api_generated
     :template: function.rst
 
-    parse_s3_uri
     download_json_from_s3
+    parse_s3_uri
     upload_json_to_s3
-
 
 utils
 -----
