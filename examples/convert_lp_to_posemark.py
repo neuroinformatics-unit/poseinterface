@@ -234,6 +234,7 @@ for session in sessions:
             video_path=source_video_path,
             output_dir=target_session_dir,
             **ids,
+            species="mouse",
         )
         print(
             f"\tpredictions: {source_predictions_path.name} -> "

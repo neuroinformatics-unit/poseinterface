@@ -740,13 +740,18 @@ def test_predictions_to_posemark(
         output_dir=tmp_path / "nested" / "out",
         # (use a nested dir from tmp_path to force creation)
         **sub_ses_cam_ids,
+        species="mouse",
     )
 
     # Check surrounding code correctly routes image height to
     # img_h and image width to img_w when calling the
     # _convert_movement_ds_to_videolabels function
     mock_convert.assert_called_once_with(
-        ds, **sub_ses_cam_ids, img_h=expected_h, img_w=expected_w
+        ds,
+        **sub_ses_cam_ids,
+        species="mouse",
+        img_h=expected_h,
+        img_w=expected_w,
     )
 
     # Check output file exists with expected name
@@ -783,6 +788,7 @@ def test_predictions_to_posemark_video_file_missing(
             video_path=tmp_path / "does_not_exist.mp4",
             output_dir=tmp_path,
             **sub_ses_cam_ids,
+            species="mouse",
         )
 
 
@@ -809,6 +815,7 @@ def test_predictions_to_posemark_video_shape_none(
             video_path=fake_video,
             output_dir=tmp_path,
             **sub_ses_cam_ids,
+            species="mouse",
         )
 
 
@@ -826,11 +833,17 @@ def test_convert_movement_ds_to_videolabels(
     coco_data = _convert_movement_ds_to_videolabels(
         ds,
         **sub_ses_cam_ids,
+        species="mouse",
         img_h=img_h,
         img_w=img_w,
     )
 
-    assert set(coco_data.keys()) == {"images", "annotations", "categories"}
+    assert set(coco_data.keys()) == {
+        "images",
+        "annotations",
+        "categories",
+        "tracks",
+    }
 
     assert len(coco_data["images"]) == len(ds.time)
     for k in range(len(coco_data["images"])):
@@ -840,11 +853,20 @@ def test_convert_movement_ds_to_videolabels(
         assert coco_data["images"][k]["width"] == img_w
         assert coco_data["images"][k]["height"] == img_h
 
-    assert len(coco_data["categories"]) == len(ds.individual)
-    assert coco_data["categories"][0]["name"] == ds.individual.values[0]
+    # One category, named after the species
+    assert len(coco_data["categories"]) == 1
+    assert coco_data["categories"][0]["id"] == 1
+    assert coco_data["categories"][0]["name"] == "mouse"
     assert (
         coco_data["categories"][0]["keypoints"] == ds.keypoint.values.tolist()
     )
+
+    # One track per individual, named as in the dataset
+    assert coco_data["tracks"] == [
+        {"id": 1, "name": ds.individual.values[0], "category_id": 1}
+    ]
+    assert all(a["category_id"] == 1 for a in coco_data["annotations"])
+    assert all(a["track_id"] == 1 for a in coco_data["annotations"])
 
     # 2 frames x 1 individual = 2 annotations
     assert len(coco_data["annotations"]) == len(ds.time) * len(ds.individual)
@@ -875,6 +897,47 @@ def test_convert_movement_ds_to_videolabels(
     # bbox covers only the single visible keypoint
     assert annot1["bbox"] == [50.0, 60.0, 0.0, 0.0]
     assert annot1["area"] == 0.0
+
+
+def test_convert_movement_ds_to_videolabels_multiple_individuals(
+    sample_movement_ds,
+    sub_ses_cam_ids,
+):
+    """Test that several individuals share one category, told apart by
+    ``track_id``.
+
+    https://github.com/neuroinformatics-unit/poseinterface/issues/97
+    """
+    # A second individual, with the keypoints of the first shifted by 100
+    ds = xr.concat(
+        [sample_movement_ds, sample_movement_ds + 100],
+        dim="individual",
+    ).assign_coords(individual=["mouse0", "mouse1"])
+
+    coco_data = _convert_movement_ds_to_videolabels(
+        ds,
+        **sub_ses_cam_ids,
+        species="mouse",
+        img_h=480,
+        img_w=640,
+    )
+
+    assert [c["name"] for c in coco_data["categories"]] == ["mouse"]
+    assert coco_data["tracks"] == [
+        {"id": 1, "name": "mouse0", "category_id": 1},
+        {"id": 2, "name": "mouse1", "category_id": 1},
+    ]
+
+    # 2 frames x 2 individuals, all in the one category
+    annotations = coco_data["annotations"]
+    assert len(annotations) == 4
+    assert [a["image_id"] for a in annotations] == [0, 0, 1, 1]
+    assert [a["track_id"] for a in annotations] == [1, 2, 1, 2]
+    assert all(a["category_id"] == 1 for a in annotations)
+
+    # Each track keeps its own individual's keypoints
+    assert annotations[0]["bbox"] == [10.0, 30.0, 10.0, 10.0]
+    assert annotations[1]["bbox"] == [110.0, 130.0, 10.0, 10.0]
 
 
 # ---------- _parse_lp_image_path ----------

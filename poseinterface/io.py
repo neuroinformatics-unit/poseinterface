@@ -539,6 +539,7 @@ def predictions_to_posemark(
     sub_id: str,
     ses_id: str,
     cam_id: str,
+    species: str,
 ) -> Path:
     """Convert a prediction file to *PoseMark* COCO JSON format.
 
@@ -567,6 +568,9 @@ def predictions_to_posemark(
         Session ID to include in the generated filenames.
     cam_id
         Camera ID to include in the generated filenames.
+    species
+        Common English name of the species, e.g. ``"mouse"``. It is the
+        ``name`` of the only category, as the *PoseMark* spec asks.
 
     Returns
     -------
@@ -577,6 +581,11 @@ def predictions_to_posemark(
     -------
     For the full list of supported formats for the input file, see
     `movement supported formats`_.
+
+    All individuals belong to the one category of ``species``. Each
+    individual is an entry of the top-level ``tracks`` list, named as in the
+    input file, and each annotation refers to its individual by
+    ``track_id``.
 
     .. _movement supported formats:
        https://movement.neuroinformatics.dev/dev/user_guide/input_output.html#target-supported-formats
@@ -610,6 +619,7 @@ def predictions_to_posemark(
         sub_id=sub_id,
         ses_id=ses_id,
         cam_id=cam_id,
+        species=species,
         img_h=img_h,
         img_w=img_w,
     )
@@ -632,6 +642,7 @@ def _convert_movement_ds_to_videolabels(
     sub_id: str,
     ses_id: str,
     cam_id: str,
+    species: str,
     img_w: int,
     img_h: int,
 ) -> dict[str, list[dict]]:
@@ -643,16 +654,22 @@ def _convert_movement_ds_to_videolabels(
     keypoint_names = ds.coords["keypoint"].values.tolist()
     individual_names = ds.coords["individual"].values.tolist()
 
-    # Build categories list (one entry per individual)
+    # Build categories list (a single entry, for the species)
     # NOTE: categories are 1-indexed to avoid conflicts
     # with models that treat category 0 as background.
     categories = [
         {
-            "id": i,
-            "name": name,
+            "id": 1,
+            "name": species,
             "keypoints": keypoint_names,
             "skeleton": [],
         }
+    ]
+
+    # Build tracks list (one entry per individual, 1-indexed),
+    # which gives the identity of each annotation across frames
+    tracks = [
+        {"id": i, "name": name, "category_id": 1}
         for i, name in enumerate(individual_names, start=1)
     ]
 
@@ -707,7 +724,8 @@ def _convert_movement_ds_to_videolabels(
                 {
                     "id": annot_id,
                     "image_id": t,
-                    "category_id": i + 1,
+                    "category_id": 1,
+                    "track_id": i + 1,
                     "keypoints": coco.encode_keypoints(
                         np.c_[xy, visible_array]
                     ),  # returns flattened kpts [x1, y1, v1, x2, y2, v2, ...]
@@ -723,6 +741,7 @@ def _convert_movement_ds_to_videolabels(
         "images": images,
         "annotations": annotations,
         "categories": categories,
+        "tracks": tracks,
     }
 
 
